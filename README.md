@@ -12,15 +12,14 @@ flutter run -d macos --dart-define-from-file=config/dev.json
 flutter run -d macos --dart-define-from-file=config/prod.json
 ```
 
-Перед другим запуском зупиніть перший. У VS Code ці команди доступні як `macOS — dev` і `macOS — prod` у Run and Debug.
+Перед другим запуском зупиніть перший. Команди виконуйте в терміналі VS Code.
 
 | Параметр | dev | prod |
 | --- | --- | --- |
 | APP_ENV | dev | prod |
-| APP_NAME | Щоденник велосипедиста DEV | Щоденник велосипедиста |
 | ENABLE_LOGGING | true | false |
 
-У dev видно помаранчеву позначку DEV. У prod її немає. Конфігурація компілюється в застосунок: для перемикання потрібен новий запуск, hot reload недостатньо. Середовище dev/prod і режим debug/release — незалежні поняття. Без параметрів обирається dev.
+У dev термінал виводить `APP_ENV=dev; ENABLE_LOGGING=true`. У prod цей діагностичний рядок відсутній. Інтерфейс однаковий в обох середовищах. Конфігурація компілюється в застосунок: для перемикання потрібен новий запуск, hot reload недостатньо. Середовище dev/prod і режим debug/release — незалежні поняття. Без параметрів обирається dev.
 
 Обидва середовища використовують той самий Firebase-проєкт і Supabase Storage. Це не ізольовані бази: тестові записи зберігаються в тому самому акаунті. JSON-конфігурації містять лише відкриті параметри; dart-define не є сховищем секретів.
 
@@ -34,11 +33,11 @@ flutter test --dart-define-from-file=config/prod.json
 
 ## GitHub Actions
 
-`.github/workflows/macos.yml` запускається після push у main, pull request до main або вручну. Автоматичний запуск збирає prod; вручну можна вибрати dev або prod.
+`.github/workflows/macos.yml` запускається після push у main, pull request до main або вручну. Workflow збирає prod.
 
 Послідовність: checkout → Flutter → залежності → analyze → тести dev і prod → release-збірка macOS → ZIP-артефакт.
 
-На вкладці Actions відкрийте успішний запуск `macOS CI`, унизу в Artifacts завантажте `cyclist_diary-macos-prod` (або dev). Артефакти зберігаються 14 днів.
+На вкладці Actions відкрийте успішний запуск `macOS CI`, унизу в Artifacts завантажте `cyclist_diary-macos-prod`. Артефакти зберігаються 14 днів.
 
 CI використовує `scripts/build_ci_macos.sh`. Артефакт не підписаний сертифікатом Apple і не нотаризований: це результат навчальної автоматичної збірки, а не готовий інсталятор для публічного поширення. Для звичного локального запуску використовуйте команди вище та власну команду підписування в Xcode. У CI пропускається лише завантаження символів Crashlytics; локальне налаштування підпису не змінюється.
 

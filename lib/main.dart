@@ -34,7 +34,9 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   AppConfig.validate();
   if (AppConfig.enableLogging) {
-    debugPrint('Starting ${AppConfig.appName} (${AppConfig.environment})');
+    debugPrint(
+      'APP_ENV=${AppConfig.environment}; ENABLE_LOGGING=${AppConfig.enableLogging}',
+    );
   }
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   FlutterError.onError = (details) {
@@ -120,15 +122,7 @@ class MyApp extends StatelessWidget {
               return MediaState(media, cleanup: cleanup);
             },
             child: MaterialApp(
-              title: AppConfig.appName,
-              builder: (context, child) => AppConfig.isDev
-                  ? Banner(
-                      message: 'DEV',
-                      location: BannerLocation.topEnd,
-                      color: Colors.deepOrange,
-                      child: child ?? const SizedBox.shrink(),
-                    )
-                  : child ?? const SizedBox.shrink(),
+              title: 'Щоденник велосипедиста',
               debugShowCheckedModeBanner: false,
               theme: diaryTheme(),
               darkTheme: diaryTheme(dark: true),

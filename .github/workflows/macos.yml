@@ -6,12 +6,6 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      environment:
-        description: Configuration for the macOS artifact
-        type: choice
-        options: [prod, dev]
-        default: prod
 
 permissions:
   contents: read
@@ -21,7 +15,7 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 60
     env:
-      APP_ENV: ${{ inputs.environment || 'prod' }}
+      APP_ENV: prod
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6

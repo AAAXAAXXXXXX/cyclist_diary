@@ -1,5 +1,4 @@
 {
   "APP_ENV": "prod",
-  "APP_NAME": "Щоденник велосипедиста",
   "ENABLE_LOGGING": false
 }
