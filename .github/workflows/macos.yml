@@ -1,0 +1,50 @@
+name: macOS CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Configuration for the macOS artifact
+        type: choice
+        options: [prod, dev]
+        default: prod
+
+permissions:
+  contents: read
+
+jobs:
+  verify-and-build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      APP_ENV: ${{ inputs.environment || 'prod' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Install Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: '3.47.4'
+          channel: stable
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Analyze
+        run: flutter analyze
+      - name: Test dev
+        run: flutter test --dart-define-from-file=config/dev.json
+      - name: Test prod
+        run: flutter test --dart-define-from-file=config/prod.json
+      - name: Build macOS release
+        run: bash scripts/build_ci_macos.sh "$APP_ENV"
+      - name: Upload macOS artifact
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: cyclist_diary-macos-${{ env.APP_ENV }}
+          path: build/artifacts/*.zip
+          if-no-files-found: error
+          retention-days: 14

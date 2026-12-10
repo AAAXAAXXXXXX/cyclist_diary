@@ -1,15 +1,21 @@
 import 'package:flutter/material.dart';
 
-ThemeData diaryTheme() {
-  final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF28664B));
+ThemeData diaryTheme({bool dark = false}) {
+  final scheme = ColorScheme.fromSeed(
+    seedColor: const Color(0xFF28664B),
+    brightness: dark ? Brightness.dark : Brightness.light,
+  );
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
-    scaffoldBackgroundColor: const Color(0xFFF7F8F5),
-    cardTheme: CardThemeData(elevation: 0, color: Colors.white),
+    scaffoldBackgroundColor: dark ? scheme.surface : const Color(0xFFF7F8F5),
+    cardTheme: CardThemeData(
+      elevation: 0,
+      color: dark ? scheme.surfaceContainerLow : Colors.white,
+    ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: Colors.white,
+      fillColor: dark ? scheme.surfaceContainerLow : Colors.white,
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
     ),
     filledButtonTheme: FilledButtonThemeData(

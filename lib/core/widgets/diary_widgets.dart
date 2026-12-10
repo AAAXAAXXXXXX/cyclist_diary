@@ -8,7 +8,7 @@ class DiaryButton extends StatelessWidget {
     this.secondary = false,
   });
   final String label;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   final bool secondary;
   @override
   Widget build(BuildContext context) => secondary
@@ -23,11 +23,15 @@ class DiaryField extends StatefulWidget {
     required this.controller,
     this.password = false,
     this.email = false,
+    this.validator,
+    this.enabled = true,
   });
   final String label;
   final TextEditingController controller;
   final bool password;
   final bool email;
+  final String? Function(String?)? validator;
+  final bool enabled;
   @override
   State<DiaryField> createState() => _DiaryFieldState();
 }
@@ -37,7 +41,9 @@ class _DiaryFieldState extends State<DiaryField> {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 20),
-    child: TextField(
+    child: TextFormField(
+      validator: widget.validator,
+      enabled: widget.enabled,
       controller: widget.controller,
       obscureText: widget.password && hidden,
       keyboardType: widget.email

@@ -1,18 +1,37 @@
+import 'package:provider/provider.dart';
+
+import '../diary/state/diary_state.dart';
+import '../diary/data/diary_models.dart';
+import '../diary/collection_screen.dart';
+import '../diary/entry_form.dart';
+import '../diary/entry_details.dart';
+import '../diary/diary_widgets.dart';
+import '../auth/state/auth_state.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../core/widgets/diary_widgets.dart';
 import '../profile/profile_screen.dart';
+import '../auth/data/auth_repository.dart';
+import '../../core/services/monitoring.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, required this.onLogout});
-  final VoidCallback onLogout;
+  const HomeScreen({super.key, required this.repository});
+  final AuthRepository repository;
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
   int selected = 0;
-  static const String name = 'Олександр';
+  String get name =>
+      context.watch<AuthState>().user?.displayName ?? 'Велосипедист';
+  @override
+  void initState() {
+    super.initState();
+    Monitoring.screen('overview');
+  }
+
   static const labels = [
     'Огляд',
     'Велосипеди',
@@ -49,8 +68,11 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               selectedTileColor: Theme.of(context).colorScheme.primaryContainer,
               onTap: () {
-                if (i == 0 || i == 4) {
+                {
                   setState(() => selected = i);
+                  Monitoring.screen(
+                    ['overview', 'bikes', 'trips', 'maintenance', 'profile'][i],
+                  );
                 }
                 if (drawer) Navigator.pop(context);
               },
@@ -59,110 +81,154 @@ class _HomeScreenState extends State<HomeScreen> {
       ],
     ),
   );
-  Widget overview() => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text('Огляд', style: Theme.of(context).textTheme.headlineLarge),
-      const SizedBox(height: 8),
-      Text('Вітаємо, $name! Твій велосипедний щоденник'),
-      const SizedBox(height: 28),
-      Wrap(
-        spacing: 16,
-        runSpacing: 16,
-        children: [
-          for (final item in [
-            ('Загальна відстань', '248,6 км'),
-            ('Поїздки', '12'),
-            ('Велосипеди', '2'),
-          ])
-            SizedBox(
-              width: 220,
-              child: DiaryCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(item.$1),
-                    const SizedBox(height: 12),
-                    Text(
-                      item.$2,
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
-                  ],
+  Widget overview() {
+    final state = context.watch<DiaryState>();
+    final latest = state.latestRide;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Огляд', style: Theme.of(context).textTheme.headlineLarge),
+        const SizedBox(height: 8),
+        Text('Вітаємо, $name! Твій велосипедний щоденник'),
+        const SizedBox(height: 28),
+        Wrap(
+          spacing: 16,
+          runSpacing: 16,
+          children: [
+            for (final item in [
+              (
+                'Загальна відстань',
+                '${state.totalDistance.toStringAsFixed(1)} км',
+              ),
+              ('Поїздки', '${state.rides.length}'),
+              ('Велосипеди', '${state.bikes.length}'),
+            ])
+              SizedBox(
+                width: 220,
+                child: DiaryCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(item.$1),
+                      const SizedBox(height: 12),
+                      Text(
+                        item.$2,
+                        style: Theme.of(context).textTheme.headlineMedium,
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-        ],
-      ),
-      const SizedBox(height: 32),
-      Text('Остання поїздка', style: Theme.of(context).textTheme.titleLarge),
-      const SizedBox(height: 16),
-      ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: Image.asset(
-          'assets/images/trip.png',
-          width: double.infinity,
-          height: 240,
-          fit: BoxFit.cover,
+          ],
         ),
-      ),
-      const SizedBox(height: 20),
-      Text(
-        'Ранок біля озера',
-        style: Theme.of(context).textTheme.headlineSmall,
-      ),
-      const SizedBox(height: 8),
-      const Text('20 вересня 2026 · 32,4 км · 2 год 15 хв'),
-      const SizedBox(height: 12),
-      const Text('Тихий ліс, прохолодне повітря і зупинка з кавою біля води.'),
-      const SizedBox(height: 20),
-      Wrap(
-        spacing: 12,
-        runSpacing: 12,
-        children: [
-          DiaryButton(label: 'Переглянути поїздки', onPressed: () {}),
-          DiaryButton(
-            label: 'Мої велосипеди',
-            secondary: true,
-            onPressed: () {},
+        const SizedBox(height: 28),
+        Text('Остання поїздка', style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 16),
+        if (latest == null)
+          const Text('Поїздок ще немає')
+        else ...[
+          if (latest.photos.isNotEmpty)
+            diaryPhoto(latest.photos.first, height: 220),
+          const SizedBox(height: 12),
+          Text(latest.name, style: Theme.of(context).textTheme.headlineSmall),
+          Text(
+            '${diaryDate(latest.date)} · ${latest.distance} км · ${latest.hours} год ${latest.minutes} хв',
+          ),
+          const SizedBox(height: 12),
+          Text(latest.notes),
+          TextButton(
+            onPressed: () => openDiaryPage(
+              context,
+              EntryDetails(kind: EntryKind.ride, id: latest.id),
+            ),
+            child: const Text('Переглянути поїздку'),
           ),
         ],
-      ),
-      const SizedBox(height: 24),
-      const Text('Міський велосипед потребує обслуговування'),
-    ],
-  );
+        const SizedBox(height: 20),
+        Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            DiaryButton(
+              label: 'Переглянути поїздки',
+              onPressed: () => setState(() => selected = 2),
+            ),
+            DiaryButton(
+              label: 'Мої велосипеди',
+              secondary: true,
+              onPressed: () => setState(() => selected = 1),
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
+        for (final bike in state.bikes.where(
+          (b) => b.condition != BikeCondition.ready,
+        ))
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.build_outlined),
+            title: Text('${bike.name}: ${bike.condition.label}'),
+            onTap: () => openDiaryPage(
+              context,
+              EntryDetails(kind: EntryKind.bike, id: bike.id),
+            ),
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final wide = constraints.maxWidth >= 900;
-      final content = selected == 0
-          ? overview()
-          : ProfileScreen(userName: name, onLogout: widget.onLogout);
+      final content = switch (selected) {
+        0 => overview(),
+        1 => const CollectionScreen(kind: EntryKind.bike),
+        2 => const CollectionScreen(kind: EntryKind.ride),
+        3 => const CollectionScreen(kind: EntryKind.service),
+        _ => ProfileScreen(repository: widget.repository),
+      };
       return Scaffold(
         appBar: wide
             ? null
             : AppBar(title: const Text('Щоденник велосипедиста')),
         drawer: wide ? null : Drawer(child: navigation(true)),
-        body: Row(
+        body: Column(
           children: [
-            if (wide)
-              SizedBox(
-                width: 250,
-                child: Material(
-                  color: Theme.of(context).colorScheme.surfaceContainerLow,
-                  child: navigation(false),
-                ),
-              ),
+            const SyncStatus(),
             Expanded(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.all(wide ? 36 : 20),
-                child: Align(
-                  alignment: Alignment.topLeft,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1000),
-                    child: content,
+              child: Row(
+                children: [
+                  if (wide)
+                    SizedBox(
+                      width: 250,
+                      child: Material(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .surfaceContainerLow,
+                        child: navigation(false),
+                      ),
+                    ),
+                  Expanded(
+                    child: selected >= 1 && selected <= 3
+                        ? Padding(
+                            padding: EdgeInsets.all(wide ? 36 : 20),
+                            child: content,
+                          )
+                        : SingleChildScrollView(
+                            padding: EdgeInsets.all(wide ? 36 : 20),
+                            child: Align(
+                              alignment: Alignment.topLeft,
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 1000,
+                                ),
+                                child: content,
+                              ),
+                            ),
+                          ),
                   ),
-                ),
+                ],
               ),
             ),
           ],

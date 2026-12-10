@@ -1,0 +1,25 @@
+{
+  "flutter": {
+    "platforms": {
+      "macos": {
+        "default": {
+          "projectId": "cyclist-diary-9a84d",
+          "appId": "1:1061761933634:ios:cb517252c9cf31aec2a8db",
+          "uploadDebugSymbols": true,
+          "fileOutput": "macos/Runner/GoogleService-Info.plist"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "cyclist-diary-9a84d",
+          "configurations": {
+            "macos": "1:1061761933634:ios:cb517252c9cf31aec2a8db"
+          }
+        }
+      }
+    }
+  },
+  "firestore": {
+    "rules": "firestore.rules"
+  }
+}
